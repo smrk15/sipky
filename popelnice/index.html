@@ -488,25 +488,6 @@
             color: var(--accent);
             background: rgba(249, 115, 22, 0.1);
         }
-
-        @media print {
-            body {
-                background: white !important;
-                color: black !important;
-                padding: 0 !important;
-            }
-            .nav-links, .act-btn, .icon-action-btn, .collapsible-form, .filter-group, #plannedSection {
-                display: none !important;
-            }
-            .section-box, .stat-card, .bin-column, li.term-row {
-                background: white !important;
-                color: black !important;
-                border-color: #ccc !important;
-            }
-            .stat-count, h1, .section-header h2, .stat-tree-note {
-                color: black !important;
-            }
-        }
     </style>
 </head>
 <body>
@@ -530,27 +511,24 @@
                 </svg>
             </button>
 
-            <!-- Tisk -->
-            <button class="nav-btn" onclick="window.print()" title="Tisk statistiky">🖨️</button>
-
-            <!-- Export zálohy (šipka nahoru) -->
-            <button class="nav-btn" onclick="exportData()" title="Export zálohy (JSON)">
+            <!-- Import zálohy (šipka nahoru - nahrát do aplikace) -->
+            <button class="nav-btn" onclick="document.getElementById('importFile').click()" title="Import zálohy (JSON)">
                 <svg viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
                     <polyline points="17 8 12 3 7 8"/>
                     <line x1="12" y1="3" x2="12" y2="15"/>
                 </svg>
             </button>
+            <input type="file" id="importFile" style="display: none" accept=".json" onchange="importData(event)">
 
-            <!-- Import zálohy (šipka dolů) -->
-            <button class="nav-btn" onclick="document.getElementById('importFile').click()" title="Import zálohy (JSON)">
+            <!-- Export zálohy (šipka dolů - stáhnout z aplikace) -->
+            <button class="nav-btn" onclick="exportData()" title="Export zálohy (JSON)">
                 <svg viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
                     <polyline points="7 10 12 15 17 10"/>
                     <line x1="12" y1="15" x2="12" y2="3"/>
                 </svg>
             </button>
-            <input type="file" id="importFile" style="display: none" accept=".json" onchange="importData(event)">
         </div>
     </header>
 
