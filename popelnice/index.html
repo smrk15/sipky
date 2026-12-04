@@ -1,0 +1,1227 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vývoz popelnic</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --text-color: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent: #f97316;
+            --accent-hover: #ea580c;
+            --border: #334155;
+            --done-bg: rgba(34, 197, 94, 0.12);
+            --done-border: #16a34a;
+            --done-text: #86efac;
+            --skip-text: #f87171;
+            
+            /* Vánoční stromky - zelené zvýraznění */
+            --tree-bg: rgba(16, 185, 129, 0.15);
+            --tree-border: #10b981;
+            --tree-text: #6ee7b7;
+            
+            /* Barvy popelnic */
+            --bin-rest: #94a3b8;
+            --bin-bio: #a16207;
+            --bin-papier: #3b82f6;
+            --bin-verp: #eab308;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1300px;
+            margin: 0 auto;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 16px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            color: var(--accent);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .year-tabs {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .year-btn {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            padding: 6px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .year-btn:hover {
+            border-color: var(--accent);
+            color: var(--text-color);
+        }
+
+        .year-btn.active {
+            background: var(--accent);
+            color: white;
+            border-color: var(--accent);
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .nav-btn {
+            color: var(--text-muted);
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            height: 40px;
+            min-width: 40px;
+            padding: 0 11px;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .nav-btn:hover:not(:disabled) {
+            color: var(--accent);
+            border-color: var(--accent);
+            background: rgba(255, 255, 255, 0.04);
+        }
+
+        .nav-btn.pdf-btn {
+            border-color: var(--accent);
+            color: var(--accent);
+            font-weight: 600;
+            font-size: 0.95rem;
+            padding: 0 14px;
+        }
+
+        .nav-btn.pdf-btn:hover {
+            background: var(--accent);
+            color: white;
+        }
+
+        .nav-btn:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        .nav-btn svg {
+            width: 20px;
+            height: 20px;
+            display: block;
+        }
+
+        .icon-action-btn {
+            background: var(--card-bg);
+            border: 1px solid var(--accent);
+            color: var(--accent);
+            width: 38px;
+            height: 38px;
+            border-radius: 8px;
+            font-size: 1rem;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+
+        .icon-action-btn:hover {
+            background: var(--accent);
+            color: white;
+        }
+
+        .icon-action-btn.danger {
+            border-color: var(--skip-text);
+            color: var(--skip-text);
+        }
+
+        .icon-action-btn.danger:hover {
+            background: var(--skip-text);
+            color: white;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 14px;
+            margin-bottom: 24px;
+        }
+
+        @media (max-width: 900px) {
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        .stat-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 14px 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-left-width: 4px;
+        }
+
+        .stat-card.rest { border-left-color: var(--bin-rest); }
+        .stat-card.bio { border-left-color: var(--bin-bio); }
+        .stat-card.papier { border-left-color: var(--bin-papier); }
+        .stat-card.verpackungen { border-left-color: var(--bin-verp); }
+
+        .stat-info {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .stat-sub {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+        }
+
+        .stat-count {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--text-color);
+            text-align: right;
+        }
+
+        .stat-tree-note {
+            display: block;
+            font-size: 0.75rem;
+            color: var(--tree-text);
+            font-weight: 600;
+        }
+
+        .section-box {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 24px;
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border);
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .section-header h2 {
+            font-size: 1.15rem;
+            color: var(--text-color);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .collapsible-form {
+            display: none;
+            background: rgba(255,255,255,0.03);
+            padding: 14px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            border: 1px solid var(--border);
+        }
+
+        .collapsible-form.open {
+            display: block;
+        }
+
+        .form-group {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        input[type="text"], input[type="date"], input[type="number"], select {
+            background: var(--bg-color);
+            border: 1px solid var(--border);
+            color: var(--text-color);
+            padding: 9px 12px;
+            border-radius: 8px;
+            font-size: 0.95rem;
+        }
+
+        button.btn-primary {
+            background: var(--accent);
+            color: white;
+            border: none;
+            padding: 9px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        button.btn-primary:hover {
+            background: var(--accent-hover);
+        }
+
+        .bins-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+        }
+
+        @media (max-width: 1050px) {
+            .bins-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 600px) {
+            .bins-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .bin-column {
+            background: rgba(15, 23, 42, 0.5);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .bin-col-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 8px;
+            margin-bottom: 10px;
+            border-bottom: 2px solid var(--border);
+            font-weight: 700;
+            font-size: 1rem;
+        }
+
+        .bin-col-header.rest { border-bottom-color: var(--bin-rest); }
+        .bin-col-header.bio { border-bottom-color: var(--bin-bio); }
+        .bin-col-header.papier { border-bottom-color: var(--bin-papier); }
+        .bin-col-header.verpackungen { border-bottom-color: var(--bin-verp); }
+
+        .badge-count {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            padding: 2px 8px;
+            border-radius: 12px;
+        }
+
+        ul.term-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        li.term-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            padding: 8px 10px;
+            border-radius: 7px;
+            font-size: 0.92rem;
+            transition: transform 0.1s, border-color 0.2s;
+        }
+
+        li.term-row:hover {
+            border-color: var(--text-muted);
+        }
+
+        li.term-row.is-saved {
+            background: var(--done-bg);
+            border-color: var(--done-border);
+            color: var(--done-text);
+        }
+
+        li.term-row.is-tree {
+            background: var(--tree-bg);
+            border-color: var(--tree-border);
+            color: var(--tree-text);
+        }
+
+        li.term-row.is-saved.is-tree {
+            background: rgba(16, 185, 129, 0.25);
+            border-color: #10b981;
+            color: #a7f3d0;
+        }
+
+        .term-date {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .term-actions {
+            display: flex;
+            gap: 4px;
+        }
+
+        .act-btn {
+            background: transparent;
+            border: 1px solid transparent;
+            color: var(--text-muted);
+            cursor: pointer;
+            padding: 4px 6px;
+            border-radius: 5px;
+            font-size: 0.95rem;
+            transition: all 0.15s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .act-btn.save:hover {
+            background: rgba(34, 197, 94, 0.2);
+            border-color: #22c55e;
+            color: #4ade80;
+        }
+
+        .act-btn.del:hover {
+            background: rgba(248, 113, 113, 0.2);
+            border-color: var(--skip-text);
+            color: var(--skip-text);
+        }
+
+        .act-btn.undo-save:hover {
+            background: rgba(249, 115, 22, 0.2);
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .empty-msg {
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            padding: 16px 8px;
+            font-style: italic;
+        }
+
+        .filter-group {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+        }
+
+        .filter-pill {
+            background: var(--bg-color);
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            padding: 5px 10px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .filter-pill.active {
+            border-color: var(--accent);
+            color: var(--accent);
+            background: rgba(249, 115, 22, 0.1);
+        }
+
+        @media print {
+            body {
+                background: white !important;
+                color: black !important;
+                padding: 0 !important;
+            }
+            .nav-links, .act-btn, .icon-action-btn, .collapsible-form, .filter-group, #plannedSection {
+                display: none !important;
+            }
+            .section-box, .stat-card, .bin-column, li.term-row {
+                background: white !important;
+                color: black !important;
+                border-color: #ccc !important;
+            }
+            .stat-count, h1, .section-header h2, .stat-tree-note {
+                color: black !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <div class="header-left">
+            <h1>🗑️ Vývoz popelnic</h1>
+            <div class="year-tabs" id="yearTabs"></div>
+            <button class="icon-action-btn" onclick="addNewYearPrompt()" title="Přidat rok">➕</button>
+        </div>
+        <div class="nav-links">
+            <button class="nav-btn pdf-btn" onclick="document.getElementById('pdfUpload').click()" title="Načíst termíny z PDF">📄 Načíst PDF</button>
+            <input type="file" id="pdfUpload" style="display: none" accept=".pdf" onchange="handlePdfUpload(event)">
+            
+            <!-- Zpět (Undo) -->
+            <button class="nav-btn" id="undoBtn" onclick="undoAction()" title="Zpět (Undo)" disabled>
+                <svg viewBox="0 0 24 24" fill="none" stroke="#f97316" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 14L4 9l5-5"/>
+                    <path d="M20 20v-7a4 4 0 0 0-4-4H4"/>
+                </svg>
+            </button>
+
+            <!-- Tisk -->
+            <button class="nav-btn" onclick="window.print()" title="Tisk statistiky">🖨️</button>
+
+            <!-- Export zálohy (šipka nahoru) -->
+            <button class="nav-btn" onclick="exportData()" title="Export zálohy (JSON)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="17 8 12 3 7 8"/>
+                    <line x1="12" y1="3" x2="12" y2="15"/>
+                </svg>
+            </button>
+
+            <!-- Import zálohy (šipka dolů) -->
+            <button class="nav-btn" onclick="document.getElementById('importFile').click()" title="Import zálohy (JSON)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="7 10 12 15 17 10"/>
+                    <line x1="12" y1="15" x2="12" y2="3"/>
+                </svg>
+            </button>
+            <input type="file" id="importFile" style="display: none" accept=".json" onchange="importData(event)">
+        </div>
+    </header>
+
+    <div class="stats-grid" id="statsGrid"></div>
+
+    <div class="section-box" id="plannedSection">
+        <div class="section-header">
+            <h2>📅 Plánované termíny (<span id="plannedYearLabel"></span>)</h2>
+            <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                <div class="filter-group">
+                    <button class="filter-pill active" id="btnFilterUpcoming" onclick="toggleShowPast()">Skrýt proběhlé neuložené</button>
+                </div>
+                <button class="icon-action-btn" onclick="toggleForm('manualAddForm')" title="Ručně přidat termín">➕</button>
+                <button class="icon-action-btn danger" onclick="clearPlannedForYear()" title="Smazat všechny plánované termíny tohoto roku">🧹</button>
+            </div>
+        </div>
+
+        <div id="manualAddForm" class="collapsible-form">
+            <form onsubmit="addManualTerm(event)" class="form-group">
+                <select id="manualCategory" required>
+                    <option value="Restabfall">⚫ Restabfall</option>
+                    <option value="Bio">🟤 Bio</option>
+                    <option value="Papier">🔵 Papier</option>
+                    <option value="Verpackungen">🟡 Verpackungen</option>
+                </select>
+                <input type="date" id="manualDate" required>
+                <label style="display: flex; align-items: center; gap: 6px; font-size: 0.9rem; color: var(--tree-text); cursor: pointer;">
+                    <input type="checkbox" id="manualIsTree" style="accent-color: #10b981;"> 🎄 Vánoční stromky (do Bio)
+                </label>
+                <label style="display: flex; align-items: center; gap: 6px; font-size: 0.9rem; color: var(--text-muted); cursor: pointer;">
+                    <input type="checkbox" id="manualSaveDirect" style="accent-color: var(--accent);"> Rovnou uložit do vyvezených
+                </label>
+                <button type="submit" class="btn-primary" style="margin-left: auto;">Přidat termín</button>
+            </form>
+        </div>
+
+        <div class="bins-grid" id="plannedGrid"></div>
+    </div>
+
+    <div class="section-box" id="savedSection">
+        <div class="section-header">
+            <h2>✅ Uložené vývozy – Statistika pro vyúčtování (<span id="savedYearLabel"></span>)</h2>
+            <div style="display: flex; gap: 8px;">
+                <button class="icon-action-btn danger" onclick="clearSavedForYear()" title="Vymazat uložené vývozy tohoto roku">🧹</button>
+            </div>
+        </div>
+
+        <div class="bins-grid" id="savedGrid"></div>
+    </div>
+</div>
+
+<script>
+    if (window.pdfjsLib) {
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    const CATEGORIES = [
+        { key: 'Restabfall', label: 'Restabfall', icon: '⚫', css: 'rest', paid: true },
+        { key: 'Bio', label: 'Bio', icon: '🟤', css: 'bio', paid: true },
+        { key: 'Papier', label: 'Papier', icon: '🔵', css: 'papier', paid: false },
+        { key: 'Verpackungen', label: 'Verpackungen', icon: '🟡', css: 'verpackungen', paid: false }
+    ];
+
+    const MONTHS_DE = {
+        'Jan': 1, 'Feb': 2, 'Mrz': 3, 'Mär': 3, 'Apr': 4, 'Mai': 5, 'Jun': 6,
+        'Jul': 7, 'Aug': 8, 'Sep': 9, 'Okt': 10, 'Nov': 11, 'Dez': 12
+    };
+
+    const DAYS_DE = ['So.', 'Mo.', 'Di.', 'Mi.', 'Do.', 'Fr.', 'Sa.'];
+
+    const defaultData = {
+        activeYear: 2026,
+        hidePastUnsaved: false,
+        years: {
+            2025: {
+                planned: [],
+                saved: [
+                    { id: '25-r1', category: 'Restabfall', isoDate: '2025-01-14' },
+                    { id: '25-r2', category: 'Restabfall', isoDate: '2025-03-25' },
+                    { id: '25-r3', category: 'Restabfall', isoDate: '2025-04-23' },
+                    { id: '25-r4', category: 'Restabfall', isoDate: '2025-05-20' },
+                    { id: '25-r5', category: 'Restabfall', isoDate: '2025-06-03' },
+                    { id: '25-r6', category: 'Restabfall', isoDate: '2025-07-01' },
+                    { id: '25-r7', category: 'Restabfall', isoDate: '2025-07-15' },
+                    { id: '25-r8', category: 'Restabfall', isoDate: '2025-07-29' },
+                    { id: '25-r9', category: 'Restabfall', isoDate: '2025-08-12' },
+                    { id: '25-r10', category: 'Restabfall', isoDate: '2025-09-09' },
+                    { id: '25-r11', category: 'Restabfall', isoDate: '2025-09-23' },
+                    { id: '25-r12', category: 'Restabfall', isoDate: '2025-10-07' },
+                    { id: '25-r13', category: 'Restabfall', isoDate: '2025-10-21' },
+                    { id: '25-r14', category: 'Restabfall', isoDate: '2025-11-18' },
+                    { id: '25-r15', category: 'Restabfall', isoDate: '2025-12-16' },
+                    { id: '25-b1', category: 'Bio', isoDate: '2025-03-24' },
+                    { id: '25-b2', category: 'Bio', isoDate: '2025-06-16' },
+                    { id: '25-b3', category: 'Bio', isoDate: '2025-07-14' },
+                    { id: '25-b4', category: 'Bio', isoDate: '2025-08-11' },
+                    { id: '25-b5', category: 'Bio', isoDate: '2025-09-08' },
+                    { id: '25-b6', category: 'Bio', isoDate: '2025-09-22' },
+                    { id: '25-b7', category: 'Bio', isoDate: '2025-10-20' },
+                    { id: '25-b8', category: 'Bio', isoDate: '2025-11-17' }
+                ]
+            },
+            2026: {
+                planned: [
+                    { id: '26-r15', category: 'Restabfall', isoDate: '2026-12-15' },
+                    { id: '26-r16', category: 'Restabfall', isoDate: '2026-12-29' },
+                    { id: '26-b12', category: 'Bio', isoDate: '2026-12-14' },
+                    { id: '26-b13', category: 'Bio', isoDate: '2026-12-28' },
+                    { id: '26-p1', category: 'Papier', isoDate: '2026-12-23' },
+                    { id: '26-v1', category: 'Verpackungen', isoDate: '2026-12-11' },
+                    { id: '26-v2', category: 'Verpackungen', isoDate: '2026-12-28' }
+                ],
+                saved: [
+                    { id: '26-r1', category: 'Restabfall', isoDate: '2026-01-13' },
+                    { id: '26-r2', category: 'Restabfall', isoDate: '2026-02-10' },
+                    { id: '26-r3', category: 'Restabfall', isoDate: '2026-03-10' },
+                    { id: '26-r4', category: 'Restabfall', isoDate: '2026-04-08' },
+                    { id: '26-r5', category: 'Restabfall', isoDate: '2026-05-05' },
+                    { id: '26-r6', category: 'Restabfall', isoDate: '2026-06-02' },
+                    { id: '26-r7', category: 'Restabfall', isoDate: '2026-06-30' },
+                    { id: '26-r8', category: 'Restabfall', isoDate: '2026-07-14' },
+                    { id: '26-r9', category: 'Restabfall', isoDate: '2026-07-28' },
+                    { id: '26-r10', category: 'Restabfall', isoDate: '2026-09-08' },
+                    { id: '26-r11', category: 'Restabfall', isoDate: '2026-10-06' },
+                    { id: '26-r12', category: 'Restabfall', isoDate: '2026-11-03' },
+                    { id: '26-r13', category: 'Restabfall', isoDate: '2026-11-17' },
+                    { id: '26-r14', category: 'Restabfall', isoDate: '2026-12-01' },
+                    { id: '26-b1', category: 'Bio', isoDate: '2026-03-09' },
+                    { id: '26-b2', category: 'Bio', isoDate: '2026-04-20' },
+                    { id: '26-b3', category: 'Bio', isoDate: '2026-05-18' },
+                    { id: '26-b4', category: 'Bio', isoDate: '2026-06-01' },
+                    { id: '26-b5', category: 'Bio', isoDate: '2026-06-15' },
+                    { id: '26-b6', category: 'Bio', isoDate: '2026-06-29' },
+                    { id: '26-b7', category: 'Bio', isoDate: '2026-07-27' },
+                    { id: '26-b8', category: 'Bio', isoDate: '2026-09-07' },
+                    { id: '26-b9', category: 'Bio', isoDate: '2026-09-21' },
+                    { id: '26-b10', category: 'Bio', isoDate: '2026-11-02' },
+                    { id: '26-b11', category: 'Bio', isoDate: '2026-11-16' }
+                ]
+            }
+        }
+    };
+
+    let appState = JSON.parse(localStorage.getItem('smrk_popelnice_data')) || defaultData;
+    let historyStack = [];
+    const maxHistorySteps = 25;
+
+    function pushHistory() {
+        historyStack.push(JSON.parse(JSON.stringify(appState)));
+        if (historyStack.length > maxHistorySteps) historyStack.shift();
+        updateUndoButton();
+    }
+
+    function undoAction() {
+        if (historyStack.length === 0) return;
+        appState = historyStack.pop();
+        saveSilent();
+        renderAll();
+        updateUndoButton();
+    }
+
+    function updateUndoButton() {
+        document.getElementById('undoBtn').disabled = historyStack.length === 0;
+    }
+
+    function saveWithHistory() {
+        pushHistory();
+        saveSilent();
+    }
+
+    function saveSilent() {
+        localStorage.setItem('smrk_popelnice_data', JSON.stringify(appState));
+    }
+
+    function ensureYear(year) {
+        if (!appState.years[year]) {
+            appState.years[year] = { planned: [], saved: [] };
+        }
+    }
+
+    function switchYear(year) {
+        appState.activeYear = Number(year);
+        saveSilent();
+        renderAll();
+    }
+
+    function addNewYearPrompt() {
+        const nextYear = Math.max(...Object.keys(appState.years).map(Number), new Date().getFullYear()) + 1;
+        const input = prompt("Zadej kalendářní rok (např. 2027):", nextYear);
+        if (!input) return;
+        const y = parseInt(input.trim(), 10);
+        if (isNaN(y) || y < 2000 || y > 2100) {
+            alert("Neplatný rok.");
+            return;
+        }
+        saveWithHistory();
+        ensureYear(y);
+        appState.activeYear = y;
+        saveSilent();
+        renderAll();
+    }
+
+    function toggleForm(id) {
+        const el = document.getElementById(id);
+        el.classList.toggle('open');
+        if (el.classList.contains('open')) {
+            document.getElementById('manualDate').value = `${appState.activeYear}-01-15`;
+        }
+    }
+
+    function toggleShowPast() {
+        appState.hidePastUnsaved = !appState.hidePastUnsaved;
+        saveSilent();
+        renderAll();
+    }
+
+    function formatDisplayDate(isoDate) {
+        const [y, m, d] = isoDate.split('-').map(Number);
+        const dt = new Date(y, m - 1, d);
+        const dayName = DAYS_DE[dt.getDay()];
+        const dd = String(d).padStart(2, '0');
+        const mm = String(m).padStart(2, '0');
+        return `${dayName} ${dd}. ${mm}.`;
+    }
+
+    function saveTerm(id) {
+        const yearData = appState.years[appState.activeYear];
+        const idx = yearData.planned.findIndex(t => t.id === id);
+        if (idx === -1) return;
+
+        saveWithHistory();
+        const [item] = yearData.planned.splice(idx, 1);
+        if (!yearData.saved.some(s => s.category === item.category && s.isoDate === item.isoDate && Boolean(s.isTree) === Boolean(item.isTree))) {
+            yearData.saved.push(item);
+        }
+        saveSilent();
+        renderAll();
+    }
+
+    function deletePlanned(id) {
+        const yearData = appState.years[appState.activeYear];
+        saveWithHistory();
+        yearData.planned = yearData.planned.filter(t => t.id !== id);
+        saveSilent();
+        renderAll();
+    }
+
+    function unsaveTerm(id) {
+        const yearData = appState.years[appState.activeYear];
+        const idx = yearData.saved.findIndex(t => t.id === id);
+        if (idx === -1) return;
+
+        saveWithHistory();
+        const [item] = yearData.saved.splice(idx, 1);
+        if (!yearData.planned.some(p => p.category === item.category && p.isoDate === item.isoDate && Boolean(p.isTree) === Boolean(item.isTree))) {
+            yearData.planned.push(item);
+        }
+        saveSilent();
+        renderAll();
+    }
+
+    function deleteSaved(id) {
+        const yearData = appState.years[appState.activeYear];
+        saveWithHistory();
+        yearData.saved = yearData.saved.filter(t => t.id !== id);
+        saveSilent();
+        renderAll();
+    }
+
+    function clearPlannedForYear() {
+        if (!confirm(`Opravdu chceš smazat všechny plánované termíny pro rok ${appState.activeYear}?`)) return;
+        saveWithHistory();
+        appState.years[appState.activeYear].planned = [];
+        saveSilent();
+        renderAll();
+    }
+
+    function clearSavedForYear() {
+        if (!confirm(`Opravdu chceš smazat všechny uložené vývozy pro rok ${appState.activeYear}?`)) return;
+        saveWithHistory();
+        appState.years[appState.activeYear].saved = [];
+        saveSilent();
+        renderAll();
+    }
+
+    function addManualTerm(e) {
+        e.preventDefault();
+        const isTree = document.getElementById('manualIsTree').checked;
+        const category = isTree ? 'Bio' : document.getElementById('manualCategory').value;
+        const isoDate = document.getElementById('manualDate').value;
+        const saveDirect = document.getElementById('manualSaveDirect').checked;
+        if (!isoDate) return;
+
+        const year = Number(isoDate.split('-')[0]);
+        saveWithHistory();
+        ensureYear(year);
+        appState.activeYear = year;
+
+        const newItem = {
+            id: 'man-' + Date.now() + Math.random(),
+            category,
+            isoDate,
+            isTree
+        };
+
+        const targetList = saveDirect ? appState.years[year].saved : appState.years[year].planned;
+        if (!targetList.some(t => t.category === category && t.isoDate === isoDate && Boolean(t.isTree) === isTree)) {
+            targetList.push(newItem);
+        }
+
+        document.getElementById('manualIsTree').checked = false;
+        document.getElementById('manualSaveDirect').checked = false;
+        saveSilent();
+        renderAll();
+    }
+
+    async function handlePdfUpload(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        try {
+            const arrayBuffer = await file.arrayBuffer();
+            const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+            let detectedYear = null;
+            let extractedTerms = [];
+            const dateRegex = /(?:Mo|Di|Mi|Do|Fr|Sa|So)\.?\s*(\d{1,2})\.\s*(Jan|Feb|Mrz|Mär|Apr|Mai|Jun|Jul|Aug|Sep|Okt|Nov|Dez)[a-zä]*/i;
+
+            let allPagesItems = [];
+            for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+                const page = await pdf.getPage(pageNum);
+                const textContent = await page.getTextContent();
+                const items = textContent.items.map(it => ({
+                    str: it.str.replace(/\*/g, '').trim(),
+                    x: it.transform[4],
+                    y: it.transform[5]
+                })).filter(it => it.str.length > 0);
+                allPagesItems.push(items);
+
+                if (!detectedYear) {
+                    for (let it of items) {
+                        const yMatch = it.str.match(/Abfuhrtermine\s+(20\d{2})/i) || it.str.match(/Abfallkalender\s+(20\d{2})/i) || it.str.match(/\b(202\d|203\d)\b/);
+                        if (yMatch) {
+                            detectedYear = parseInt(yMatch[1], 10);
+                            break;
+                        }
+                    }
+                }
+            }
+
+            const yearToUse = detectedYear || appState.activeYear;
+
+            for (let items of allPagesItems) {
+                let colHeaders = [];
+                for (let it of items) {
+                    for (let cat of CATEGORIES) {
+                        if (it.str.toLowerCase().includes(cat.key.toLowerCase())) {
+                            colHeaders.push({ category: cat.key, x: it.x, y: it.y });
+                        }
+                    }
+                }
+
+                if (colHeaders.length >= 2) {
+                    colHeaders.sort((a, b) => a.x - b.x);
+                    const headerY = Math.min(...colHeaders.map(h => h.y));
+                    const belowHeader = items.filter(it => it.y < headerY - 5);
+
+                    let columnBuckets = {};
+                    CATEGORIES.forEach(c => columnBuckets[c.key] = []);
+
+                    belowHeader.forEach(it => {
+                        let bestCol = colHeaders[0];
+                        let minDist = Math.abs(it.x - bestCol.x);
+                        for (let h of colHeaders) {
+                            const dist = Math.abs(it.x - h.x);
+                            if (dist < minDist) {
+                                minDist = dist;
+                                bestCol = h;
+                            }
+                        }
+                        if (minDist < 120) {
+                            columnBuckets[bestCol.category].push(it);
+                        }
+                    });
+
+                    for (let catKey of Object.keys(columnBuckets)) {
+                        const tokens = columnBuckets[catKey].sort((a, b) => {
+                            if (Math.abs(a.y - b.y) > 4) return b.y - a.y;
+                            return a.x - b.x;
+                        });
+
+                        let lines = [];
+                        tokens.forEach(tok => {
+                            let lastLine = lines[lines.length - 1];
+                            if (lastLine && Math.abs(lastLine.y - tok.y) <= 4) {
+                                lastLine.text += ' ' + tok.str;
+                            } else {
+                                lines.push({ y: tok.y, text: tok.str });
+                            }
+                        });
+
+                        lines.forEach(line => {
+                            const match = line.text.match(dateRegex);
+                            if (match) {
+                                const day = String(parseInt(match[1], 10)).padStart(2, '0');
+                                const monRaw = match[2].charAt(0).toUpperCase() + match[2].slice(1, 3).toLowerCase();
+                                const monthNum = MONTHS_DE[monRaw];
+
+                                if (monthNum) {
+                                    const month = String(monthNum).padStart(2, '0');
+                                    const isoDate = `${yearToUse}-${month}-${day}`;
+                                    extractedTerms.push({
+                                        id: `pdf-${yearToUse}-${catKey}-${isoDate}-${Math.random()}`,
+                                        category: catKey,
+                                        isoDate,
+                                        isTree: false
+                                    });
+                                }
+                            }
+                        });
+                    }
+                } else {
+                    const sortedTokens = [...items].sort((a, b) => {
+                        if (Math.abs(a.y - b.y) > 8) return b.y - a.y;
+                        return a.x - b.x;
+                    });
+
+                    let pageLines = [];
+                    sortedTokens.forEach(tok => {
+                        let lastLine = pageLines[pageLines.length - 1];
+                        if (lastLine && Math.abs(lastLine.y - tok.y) <= 8) {
+                            lastLine.text += ' ' + tok.str;
+                        } else {
+                            pageLines.push({ y: tok.y, text: tok.str });
+                        }
+                    });
+
+                    pageLines.forEach(line => {
+                        const match = line.text.match(dateRegex);
+                        if (match) {
+                            const day = String(parseInt(match[1], 10)).padStart(2, '0');
+                            const monRaw = match[2].charAt(0).toUpperCase() + match[2].slice(1, 3).toLowerCase();
+                            const monthNum = MONTHS_DE[monRaw];
+
+                            if (monthNum) {
+                                const month = String(monthNum).padStart(2, '0');
+                                const isoDate = `${yearToUse}-${month}-${day}`;
+                                extractedTerms.push({
+                                    id: `pdf-tree-${yearToUse}-${isoDate}-${Math.random()}`,
+                                    category: 'Bio',
+                                    isoDate,
+                                    isTree: true
+                                });
+                            }
+                        }
+                    });
+                }
+            }
+
+            if (extractedTerms.length === 0) {
+                alert("V PDF se nepodařilo najít žádné termíny vývozu. Použij prosím tabulkový přehled (Leerungstermine se 4 sloupci).");
+                event.target.value = '';
+                return;
+            }
+
+            saveWithHistory();
+            ensureYear(yearToUse);
+            appState.activeYear = yearToUse;
+
+            const yearData = appState.years[yearToUse];
+            let addedCount = 0;
+
+            extractedTerms.forEach(term => {
+                const existsInPlanned = yearData.planned.some(p => p.category === term.category && p.isoDate === term.isoDate && Boolean(p.isTree) === Boolean(term.isTree));
+                const existsInSaved = yearData.saved.some(s => s.category === term.category && s.isoDate === term.isoDate && Boolean(s.isTree) === Boolean(term.isTree));
+                if (!existsInPlanned && !existsInSaved) {
+                    yearData.planned.push(term);
+                    addedCount++;
+                }
+            });
+
+            saveSilent();
+            renderAll();
+            alert(`Načteno ${addedCount} nových termínů pro rok ${yearToUse}.`);
+        } catch (err) {
+            console.error(err);
+            alert("Chyba při čtení PDF souboru.");
+        }
+
+        event.target.value = '';
+    }
+
+    function exportData() {
+        const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(appState, null, 2));
+        const a = document.createElement('a');
+        a.href = dataStr;
+        a.download = `popelnice_zaloha_${appState.activeYear}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+    }
+
+    function importData(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            try {
+                const imported = JSON.parse(e.target.result);
+                if (imported && imported.years) {
+                    saveWithHistory();
+                    appState = imported;
+                    saveSilent();
+                    renderAll();
+                    alert("Záloha byla úspěšně obnovena!");
+                } else {
+                    alert("Neplatná struktura JSON souboru.");
+                }
+            } catch (err) {
+                alert("Chyba při čtení JSON souboru.");
+            }
+        };
+        reader.readAsText(file);
+        event.target.value = '';
+    }
+
+    function renderAll() {
+        const year = appState.activeYear;
+        ensureYear(year);
+        const yearData = appState.years[year];
+
+        const yearTabs = document.getElementById('yearTabs');
+        yearTabs.innerHTML = '';
+        Object.keys(appState.years).map(Number).sort((a, b) => a - b).forEach(y => {
+            const btn = document.createElement('button');
+            btn.className = `year-btn ${y === year ? 'active' : ''}`;
+            btn.textContent = y;
+            btn.onclick = () => switchYear(y);
+            yearTabs.appendChild(btn);
+        });
+
+        document.getElementById('plannedYearLabel').textContent = year;
+        document.getElementById('savedYearLabel').textContent = year;
+
+        const filterBtn = document.getElementById('btnFilterUpcoming');
+        filterBtn.classList.toggle('active', appState.hidePastUnsaved);
+        filterBtn.textContent = appState.hidePastUnsaved ? '👁️ Zobrazeny jen budoucí' : '👁️ Zobrazeny všechny plánované';
+
+        const statsGrid = document.getElementById('statsGrid');
+        statsGrid.innerHTML = '';
+        CATEGORIES.forEach(cat => {
+            const savedNormalCount = yearData.saved.filter(s => s.category === cat.key && !s.isTree).length;
+            const savedTreeCount = yearData.saved.filter(s => s.category === cat.key && s.isTree).length;
+            const plannedCount = yearData.planned.filter(p => p.category === cat.key).length;
+
+            const card = document.createElement('div');
+            card.className = `stat-card ${cat.css}`;
+            card.innerHTML = `
+                <div class="stat-info">
+                    <span class="stat-label">${cat.icon} ${cat.label}</span>
+                    <span class="stat-sub">${cat.paid ? 'Placeno dle vývozů' : 'Paušál / Zdarma'} • Zbývá v plánu: ${plannedCount}</span>
+                </div>
+                <div class="stat-count">
+                    ${savedNormalCount}×
+                    ${savedTreeCount > 0 ? `<span class="stat-tree-note">+ ${savedTreeCount}× 🎄</span>` : ''}
+                </div>
+            `;
+            statsGrid.appendChild(card);
+        });
+
+        const plannedGrid = document.getElementById('plannedGrid');
+        plannedGrid.innerHTML = '';
+        const todayIso = new Date().toISOString().split('T')[0];
+
+        CATEGORIES.forEach(cat => {
+            let items = yearData.planned
+                .filter(p => p.category === cat.key)
+                .sort((a, b) => a.isoDate.localeCompare(b.isoDate));
+
+            if (appState.hidePastUnsaved) {
+                items = items.filter(p => p.isoDate >= todayIso);
+            }
+
+            const col = document.createElement('div');
+            col.className = 'bin-column';
+            col.innerHTML = `
+                <div class="bin-col-header ${cat.css}">
+                    <span>${cat.icon} ${cat.label}</span>
+                    <span class="badge-count">${items.length}</span>
+                </div>
+            `;
+
+            const ul = document.createElement('ul');
+            ul.className = 'term-list';
+
+            if (items.length === 0) {
+                ul.innerHTML = `<li class="empty-msg">Žádné plánované termíny</li>`;
+            } else {
+                items.forEach(item => {
+                    const li = document.createElement('li');
+                    li.className = `term-row ${item.isTree ? 'is-tree' : ''}`;
+                    li.innerHTML = `
+                        <span class="term-date">
+                            ${item.isTree ? '🎄 ' : ''}${formatDisplayDate(item.isoDate)}
+                        </span>
+                        <div class="term-actions">
+                            <button class="act-btn save" onclick="saveTerm('${item.id}')" title="Uložit vývoz do statistiky">✅</button>
+                            <button class="act-btn del" onclick="deletePlanned('${item.id}')" title="Smazat termín">❌</button>
+                        </div>
+                    `;
+                    ul.appendChild(li);
+                });
+            }
+
+            col.appendChild(ul);
+            plannedGrid.appendChild(col);
+        });
+
+        const savedGrid = document.getElementById('savedGrid');
+        savedGrid.innerHTML = '';
+
+        const undoArrowSvg = `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>`;
+
+        CATEGORIES.forEach(cat => {
+            const items = yearData.saved
+                .filter(s => s.category === cat.key)
+                .sort((a, b) => a.isoDate.localeCompare(b.isoDate));
+
+            const normalCount = items.filter(i => !i.isTree).length;
+            const treeCount = items.filter(i => i.isTree).length;
+
+            const col = document.createElement('div');
+            col.className = 'bin-column';
+            col.innerHTML = `
+                <div class="bin-col-header ${cat.css}">
+                    <span>${cat.icon} ${cat.label}</span>
+                    <span class="badge-count" style="color: var(--done-text); border-color: var(--done-border);">
+                        ${normalCount}×${treeCount > 0 ? ` + ${treeCount}×🎄` : ''}
+                    </span>
+                </div>
+            `;
+
+            const ul = document.createElement('ul');
+            ul.className = 'term-list';
+
+            if (items.length === 0) {
+                ul.innerHTML = `<li class="empty-msg">Zatím nic uloženo</li>`;
+            } else {
+                items.forEach(item => {
+                    const li = document.createElement('li');
+                    li.className = `term-row is-saved ${item.isTree ? 'is-tree' : ''}`;
+                    li.innerHTML = `
+                        <span class="term-date">
+                            ${item.isTree ? '🎄 ' : ''}${formatDisplayDate(item.isoDate)}
+                        </span>
+                        <div class="term-actions">
+                            <button class="act-btn undo-save" onclick="unsaveTerm('${item.id}')" title="Vrátit zpět do plánovaných">${undoArrowSvg}</button>
+                            <button class="act-btn del" onclick="deleteSaved('${item.id}')" title="Smazat úplně">❌</button>
+                        </div>
+                    `;
+                    ul.appendChild(li);
+                });
+            }
+
+            col.appendChild(ul);
+            savedGrid.appendChild(col);
+        });
+    }
+
+    renderAll();
+    updateUndoButton();
+</script>
+
+</body>
+</html>
