@@ -364,6 +364,7 @@
                         cumDirTop: null,
                         dirkYear: null,
                         marNakupYear: null,
+                        totalNakupYear: null,
                         plynYear: null,
                         marTopYear: null,
                         dirTopYear: null,
@@ -372,6 +373,7 @@
                         deltaDirk: null,
                         deltaMar: null,
                         deltaDirkYear: null,
+                        deltaTotalYear: null,
                         deltaPlyn: null,
                         deltaMarTop: null,
                         deltaDirTop: null
@@ -409,11 +411,14 @@
                 const marNakupYear = (cumNakup !== null && cumDirk !== null)
                     ? +((cumNakup - cumDirk) - base.marNakup).toFixed(2)
                     : null;
+                const totalNakupYear = (marNakupYear !== null && dirkYear !== null)
+                    ? +(marNakupYear + dirkYear).toFixed(2)
+                    : null;
                 const plynYear = cumPlyn !== null ? +(cumPlyn - base.plyn).toFixed(3) : null;
                 const marTopYear = cumMarTop !== null ? +(cumMarTop - base.marTop).toFixed(0) : null;
                 const dirTopYear = cumDirTop !== null ? +(cumDirTop - base.dirTop).toFixed(0) : null;
 
-                let deltaNakup = null, deltaProdej = null, deltaDirk = null, deltaMar = null, deltaDirkYear = null, deltaPlyn = null, deltaMarTop = null, deltaDirTop = null;
+                let deltaNakup = null, deltaProdej = null, deltaDirk = null, deltaMar = null, deltaDirkYear = null, deltaTotalYear = null, deltaPlyn = null, deltaMarTop = null, deltaDirTop = null;
 
                 if (prevNormal) {
                     if (cumNakup !== null && prevNormal.cumNakup !== null) {
@@ -425,6 +430,9 @@
                     }
                     if (deltaNakup !== null && deltaDirk !== null) {
                         deltaMar = +(deltaNakup - deltaDirk).toFixed(2);
+                    }
+                    if (deltaMar !== null && deltaDirkYear !== null) {
+                        deltaTotalYear = +(deltaMar + deltaDirkYear).toFixed(2);
                     }
                 }
                 if (cumProdej !== null && prevProdejRow) {
@@ -461,6 +469,7 @@
                     cumDirTop,
                     dirkYear,
                     marNakupYear,
+                    totalNakupYear,
                     plynYear,
                     marTopYear,
                     dirTopYear,
@@ -469,6 +478,7 @@
                     deltaDirk,
                     deltaMar,
                     deltaDirkYear,
+                    deltaTotalYear,
                     deltaPlyn,
                     deltaMarTop,
                     deltaDirTop
@@ -794,6 +804,7 @@
                                         <th class="p-3 text-right text-amber-400">DIRK</th>
                                         <th class="p-3 text-right bg-blue-950/20 text-blue-300 font-black">MY (rok)</th>
                                         <th class="p-3 text-right bg-amber-950/20 text-amber-300 font-black">Dirk (rok)</th>
+                                        <th class="p-3 text-right bg-orange-950/25 text-orange-300 font-black">Celkem (rok)</th>
                                         <th class="p-3 text-right text-rose-400">Plyn (m³)</th>
                                         <th class="p-3 text-right text-purple-400">MarTop (kWh)</th>
                                         <th class="p-3 text-right text-purple-400">DirTop (kWh)</th>
@@ -818,7 +829,7 @@
                                 <td class="p-3 font-sans font-bold text-orange-400">
                                     🔄 ${formatCzDate(row)} <span class="text-[10px] uppercase bg-orange-950 px-1.5 py-0.5 rounded border border-orange-500/40 ml-1">Výměna hodin</span>
                                 </td>
-                                <td colspan="8" class="p-3 font-sans text-orange-200/90">
+                                <td colspan="9" class="p-3 font-sans text-orange-200/90">
                                     ${row.resetNote ? row.resetNote : `Konečné stavy před resetem (započítáno do nových odečtů): <span class="font-mono font-bold text-orange-300">${resetParts.join(' • ')}</span>`}
                                 </td>
                                 <td class="p-3 text-center font-sans">
@@ -858,6 +869,10 @@
                             <td class="p-2.5 text-right bg-amber-950/15 font-bold text-amber-300">
                                 <div>${fmtNum(row.dirkYear, 2)}</div>
                                 ${row.deltaDirkYear !== null ? `<div class="text-[10px] text-amber-400/70">${fmtDelta(row.deltaDirkYear, 2)}</div>` : ''}
+                            </td>
+                            <td class="p-2.5 text-right bg-orange-950/20 font-black text-orange-300">
+                                <div>${fmtNum(row.totalNakupYear, 2)}</div>
+                                ${row.deltaTotalYear !== null ? `<div class="text-[10px] text-orange-400/70">${fmtDelta(row.deltaTotalYear, 2)}</div>` : ''}
                             </td>
                             <td class="p-2.5 text-right">
                                 <input type="number" step="0.001" value="${row.plyn ?? ''}" onchange="updateReadingField(${row.id}, 'plyn', this.value)" class="bg-transparent text-right text-rose-300 w-24 focus:outline-none focus:bg-gray-950 focus:border-b focus:border-rose-500 rounded px-1">
