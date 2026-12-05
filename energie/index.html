@@ -745,6 +745,7 @@
 
                 const marYoY = getYoYComparison(latestYear, "marNakupYear");
                 const dirkYoY = getYoYComparison(latestYear, "dirkYear");
+                const estTotalFullYear = (marYoY && dirkYoY) ? (marYoY.estFullYear + dirkYoY.estFullYear) : null;
 
                 statsContainer.innerHTML = `
                     <div class="bg-gray-900 p-4 rounded-xl border border-gray-800">
@@ -759,7 +760,7 @@
                     </div>
                     <div class="bg-gray-900 p-4 rounded-xl border border-gray-800">
                         <p class="text-xs text-gray-500 uppercase font-bold">Odhad konce roku ${latestYear}</p>
-                        <p class="text-lg font-black text-gray-200 mt-1">MY: <span class="text-blue-400">${marYoY ? fmtNum(marYoY.estFullYear, 0) : '-'}</span> • Dirk: <span class="text-amber-400">${dirkYoY ? fmtNum(dirkYoY.estFullYear, 0) : '-'}</span></p>
+                        <p class="text-base font-black text-gray-200 mt-1 whitespace-nowrap">MY: <span class="text-blue-400">${marYoY ? fmtNum(marYoY.estFullYear, 0) : '-'}</span> • Dirk: <span class="text-amber-400">${dirkYoY ? fmtNum(dirkYoY.estFullYear, 0) : '-'}</span> • Σ: <span class="text-orange-400">${estTotalFullYear !== null ? fmtNum(estTotalFullYear, 0) : '-'}</span></p>
                         <p class="text-xs text-gray-500 mt-1">Sezónní projekce dle loni (${latestYear - 1})</p>
                     </div>
                     <div class="bg-gray-900 p-4 rounded-xl border border-gray-800">
